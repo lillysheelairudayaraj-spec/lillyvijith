@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Road to Forever | Lilly &amp; Vijith</title>
+<style>
+  :root {
+    --ink: #281c25;
+    --plum: #3a2234;
+    --plum-deep: #241421;
+    --cream: #fff6e9;
+    --cream-warm: #f6e7cf;
+    --rose: #d95b80;
+    --rose-deep: #9e3354;
+    --gold: #f5c45e;
+    --gold-deep: #c78d24;
+    --sage: #5c8d64;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #1a1019;
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+  }
+  .app {
+    width: min(100%, 520px);
+    height: 100dvh;
+    margin: 0 auto;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--plum-deep);
+    box-shadow: 0 0 60px rgba(0,0,0,0.75);
+    overflow: hidden;
+  }
+  header {
+    flex: 0 0 auto;
+    padding: 8px 10px;
+    background: linear-gradient(180deg, #472a40 0%, #311c2d 100%);
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    border-bottom: 2px solid #1e101b;
+    z-index: 6;
+    font-size: 10px;
+  }
+  .hud-group { display: flex; gap: 5px; align-items: center; min-width: 0; }
+  .pill {
+    padding: 4px 7px;
+    border: 1px solid rgba(255,246,233,0.28);
+    background: rgba(24,13,22,0.55);
+    border-radius: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 170px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .pill.gold { color: var(--gold); border-color: rgba(245,196,94,0.45); }
+  header button {
+    border: 1px solid var(--cream);
+    background: var(--cream);
+    color: var(--plum);
+    border-radius: 6px;
+    padding: 4px 7px;
+    font: 700 10px inherit;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #1e101b;
+  }
+  header button:active { transform: translateY(1px); box-shadow: 0 1px 0 #1e101b; }
+  .stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    background: #8ccae8;
+    overflow: hidden;
+  }
+  canvas#game {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    touch-action: none;
+  }
+  .controls {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.25fr;
+    gap: 10px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, #3a2234 0%, #261522 100%);
+    border-top: 2px solid #1e101b;
+  }
+  .ctrl {
+    height: 50px;
+    border: 2px solid #1c1019;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #fffaf2 0%, #edd8bd 100%);
+    color: var(--ink);
+    font: 800 13px inherit;
+    box-shadow: 0 4px 0 #190d16;
+    cursor: pointer;
+    touch-action: none;
+    transition: transform 0.05s;
+  }
+  .ctrl.jump {
+    background: linear-gradient(180deg, #ffe08a 0%, #f0b541 100%);
+    color: #361f10;
+  }
+  .ctrl:active, .ctrl.pressed {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #190d16;
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    background: rgba(24, 12, 22, 0.80);
+    backdrop-filter: blur(3px);
+    text-align: center;
+    pointer-events: none;
+  }
+  .overlay.active {
+    display: flex;
+    pointer-events: auto;
+  }
+  .card {
+    width: 100%;
+    max-width: 430px;
+    max-height: 100%;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #fffaf2 0%, #f7e8d2 100%);
+    border: 3px solid var(--plum);
+    border-radius: 14px;
+    padding: 18px 16px;
+    box-shadow: 0 8px 0 #1c1019, inset 0 0 0 2px #e6ccb0;
+    pointer-events: auto;
+    position: relative;
+    z-index: 11;
+  }
+  .overlay button, .overlay .team, .overlay .btn, .overlay .map-link {
+    pointer-events: auto;
+    position: relative;
+    z-index: 12;
+    touch-action: manipulation;
+  }
+  .eyebrow {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: #8c5a68;
+    margin: 0 0 4px;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: clamp(22px, 6vw, 30px);
+    line-height: 1.15;
+    color: var(--rose-deep);
+    margin: 4px 0 8px;
+    text-shadow: 1px 1px 0 #fff;
+  }
+  p { font-size: 12px; line-height: 1.5; margin: 6px 0; color: #3d2836; }
+  .team-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .team {
+    background: #fffdf9;
+    border: 2px solid #593b4b;
+    border-radius: 12px;
+    padding: 10px 6px 12px;
+    font: 800 11px inherit;
+    color: var(--plum);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 3px 0 #593b4b;
+    transition: transform 0.1s, border-color 0.15s, background 0.15s;
+  }
+  .team canvas {
+    width: 72px;
+    height: 82px;
+    image-rendering: pixelated;
+  }
+  .team.selected {
+    background: #ffe8ef;
+    border-color: var(--rose);
+    box-shadow: 0 0 0 2px var(--rose), 0 3px 0 var(--rose-deep);
+  }
+  .btnrow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    padding: 10px 13px;
+    border: 2px solid var(--plum);
+    border-radius: 8px;
+    background: linear-gradient(180deg, #ffe08a 0%, #f0b541 100%);
+    color: var(--ink);
+    font: 800 11px inherit;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #261522;
+  }
+  .btn.primary {
+    background: linear-gradient(180deg, #e76c91 0%, #c9466e 100%);
+    color: #fff;
+    border-color: #6f1e37;
+    box-shadow: 0 3px 0 #55162a;
+  }
+  .btn.light {
+    background: #fff;
+    color: var(--plum);
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #261522; }
+  .smallnote { font-size: 10px; color: #74555e; margin-top: 6px; }
+
+  /* Ornate Invitation Card */
+  .invite-card {
+    background: linear-gradient(180deg, #fffdf9 0%, #fcf2e3 100%);
+    border: 3px double #b6806c;
+    border-radius: 12px;
+    padding: 16px 14px;
+    margin-top: 8px;
+    position: relative;
+    box-shadow: inset 0 0 0 4px #fffdf9, inset 0 0 0 5px #e6c6b3;
+  }
+  .invite-script {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 30px;
+    color: #7c2442;
+    margin: 4px 0 8px;
+    line-height: 1.1;
+  }
+  .invite-date {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 800;
+    color: #6e263f;
+    background: #fce7ec;
+    border: 1px solid #e7b5c4;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin: 4px 0 10px;
+  }
+  .invite-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    border-top: 1px dashed #cfa395;
+    border-bottom: 1px dashed #cfa395;
+    padding: 10px 2px;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .invite-cols .col:first-child { border-right: 1px dashed #cfa395; padding-right: 6px; }
+  .invite-cols strong { color: #8b2e4d; display: block; font-size: 11px; margin-bottom: 2px; }
+  .venue-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .map-link {
+    display: inline-block;
+    text-decoration: none;
+    padding: 7px 6px;
+    border: 2px solid #8b4c62;
+    border-radius: 8px;
+    background: #fff6f8;
+    color: #7c2442;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.25;
+    box-shadow: 0 2px 0 #8b4c62;
+  }
+  .map-link:active { transform: translateY(1px); box-shadow: 0 1px 0 #8b4c62; }
+  .qr-box {
+    margin-top: 11px;
+    padding-top: 10px;
+    border-top: 1px dashed #cfa395;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .qr-box canvas {
+    width: 116px;
+    height: 116px;
+    border: 3px solid var(--plum);
+    border-radius: 8px;
+    background: #fff;
+    padding: 4px;
+    image-rendering: pixelated;
+  }
+  .qr-caption {
+    font-size: 10px;
+    color: #74555e;
+    font-weight: 700;
+  }
+  .invite-footer {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 12px;
+    color: #7a4e5a;
+    margin: 10px 0 0;
+  }
+  @media (min-width: 600px) {
+    .app {
+      height: min(900px, 100dvh);
+      border-left: 3px solid #59354d;
+      border-right: 3px solid #59354d;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="hud-group">
+      <span class="pill" id="stageName">THE ROAD TO FOREVER</span>
+      <span class="pill" id="teamName">TEAM BRIDE</span>
+      <span class="pill gold" id="score">★ 0</span>
+    </div>
+    <div class="hud-group">
+      <button id="sound" aria-label="Toggle sound">AUDIO ON</button>
+      <button id="skip" aria-label="Skip to invitation">INVITE</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <canvas id="game" width="480" height="620"></canvas>
+
+    <!-- START / TEAM SELECT OVERLAY -->
+    <section class="overlay active" id="start">
+      <div class="card">
+        <p class="eyebrow">A 16-bit Adventure Before the Big Day</p>
+        <h1>The Road to Forever</h1>
+        <p>Hi! Welcome to <strong>Lilly and Vijith’s</strong> wedding journey. Pick a team!</p>
+        <div class="team-grid">
+          <button class="team selected" id="bride" type="button">
+            <canvas id="previewBride" width="48" height="58"></canvas>
+            <span>♡ TEAM BRIDE</span>
+            <span style="color:#a43d61">Lilly</span>
+          </button>
+          <button class="team" id="groom" type="button">
+            <canvas id="previewGroom" width="48" height="58"></canvas>
+            <span>♡ TEAM GROOM</span>
+            <span style="color:#2b4772">Vijith</span>
+          </button>
+        </div>
+        <p class="smallnote">Move with <strong>LEFT / RIGHT</strong> (or A/D) and <strong>JUMP</strong> (Space/W/Up). Collect memories &amp; jump over the little hurdles!</p>
+        <div class="btnrow">
+          <button class="btn primary" id="startGame" type="button">START ADVENTURE</button>
+          <button class="btn light" id="skipStart" type="button">SKIP GAME – VIEW INVITATION</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER TRANSITION OVERLAY -->
+    <section class="overlay" id="transition">
+      <div class="card">
+        <p class="eyebrow" id="transitionEyebrow">CHAPTER COMPLETE</p>
+        <h1 id="transitionTitle">A new chapter</h1>
+        <p id="transitionText"></p>
+        <div class="btnrow">
+          <button class="btn primary" id="continue" type="button">LET'S GO!</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- WEDDING INVITATION OVERLAY -->
+    <section class="overlay" id="invite">
+      <div class="card">
+        <div class="invite-card">
+          <p class="eyebrow">✦ THE WEDDING OF ✦</p>
+          <div class="invite-script">Lilly &amp; Vijith</div>
+          <div style="color:#d95b80;font-size:14px;line-height:1">♡</div>
+          <div class="invite-date">Wednesday, 20 January 2027</div>
+          <div class="invite-cols">
+            <div class="col">
+              <strong>Wedding Ceremony</strong>
+              9:30 AM<br>
+              C.S.I. Church, Surandai
+            </div>
+            <div class="col">
+              <strong>Subsequent Function</strong>
+              12:00 PM<br>
+              Kamarajar Mahal, Surandai
+            </div>
+          </div>
+          <div class="venue-links">
+            <a class="map-link" href="https://maps.app.goo.gl/TrTV3J2CyRspz3dc6?g_st=ic" target="_blank" rel="noopener">📍 Church Map</a>
+            <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Kamarajar+Mahal+Surandai" target="_blank" rel="noopener">📍 Mahal Map</a>
+          </div>
+          <div class="qr-box">
+            <canvas id="venueQr" width="116" height="116" aria-label="Venue map QR code"></canvas>
+            <div class="qr-caption">Scan for C.S.I Christ Church, Pudusurandai</div>
+          </div>
+          <p class="invite-footer">Your presence will make our day even more special!</p>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="share" type="button">SHARE INVITATION</button>
+          <button class="btn" id="calendar" type="button">ADD TO CALENDAR</button>
+          <button class="btn light" id="replay" type="button">PLAY AGAIN</button>
+        </div>
+        <p id="shareStatus" class="smallnote"></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="controls" aria-label="Game controls">
+    <button class="ctrl" id="left" type="button">◀ LEFT</button>
+    <button class="ctrl" id="right" type="button">RIGHT ▶</button>
+    <button class="ctrl jump" id="jump" type="button">▲ JUMP</button>
+  </nav>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const W = 480, H = 620, GROUND = 505;
+  ctx.imageSmoothingEnabled = false;
+
+  const $ = id => document.getElementById(id);
+  const overlays = ["start", "transition", "invite"].map(id => $(id));
+
+  // Game state
+  let soundOn = true;
+  let audioCtx = null;
+  let bgmTimer = null;
+  let bgmStep = 0;
+  let team = "bride";
+  let score = 0;
+  let lastTime = 0;
+  let scene = "title"; // title | playing | transition | engagement_celebrate | final | invite
+  let camera = 0;
+  let stageIndex = 0;
+  let entities = [];
+  let particles = [];
+  let floating = [];
+  let petals = [];
+  let keys = { left: false, right: false };
+  let unlocked = { ring: false, outfits: false, shoes: false, extras: false };
+  let chestOpened = false;
+  let celebrateTimer = 0;
+  let finalRevealTimer = 0;
+
+  // Player physics & 6-state animation
+  const player = {
+    x: 110, y: GROUND - 56, w: 34, h: 56,
+    vy: 0, vx: 0, grounded: true,
+    walk: 0, face: 1, landTimer: 0, runTimer: 0,
+    state: "idle" // idle | walk | run | jump | land | celebrate
+  };
+
+  // Level data tailored to Lilly & Vijith's exact journey
+  const stageData = [
+    {
+      name: "01 · BEGINNINGS",
+      fullTitle: "Beginnings & Butterflies",
+      length: 4100,
+      items: [
+        { x: 240,  type: "bubble",   word: "LINKEDIN", sub: "Where it began", icon: "linkedin" },
+        { x: 440,  type: "bubble",   word: "INSTAGRAM", sub: "A little more familiar", icon: "instagram" },
+        { x: 640,  type: "bubble",   word: "WHATSAPP", sub: "And the chats kept going", icon: "whatsapp" },
+        { x: 850,  type: "butterfly",word: "BUTTERFLIES", sub: "Late conversations & smiles" },
+        { x: 1060, type: "bubble",   word: "FAMILY STORIES", sub: "Getting to know each other" },
+        { x: 1290, type: "obstacle", word: "500D BUS", kind: "bus" },
+        { x: 1500, type: "bubble",   word: "OUR LADY OF VELANKANNI", sub: "First official date", icon: "church" },
+        { x: 1730, type: "food",     word: "BRINDAVAN CAFE", sub: "Dosa stop!", food: "dosa" },
+        { x: 1950, type: "food",     word: "TANJORE KITCHEN", sub: "So many food memories", food: "meal" },
+        { x: 2170, type: "food",     word: "KITCHEN COUNTY", sub: "Another favourite stop!", food: "meal" },
+        { x: 2390, type: "bubble",   word: "MOVIE DATE", sub: "BHATTA", icon: "movie" },
+        { x: 2600, type: "bubble",   word: "MOVIE DATE 2", sub: "Evil Dead Returns", icon: "movie" },
+        { x: 2820, type: "bubble",   word: "GALLERIA MALL", sub: "A familiar hangout", icon: "bag" },
+        { x: 3030, type: "bubble",   word: "NEXUS MALL", sub: "A couple of visits", icon: "bag" },
+        { x: 3250, type: "butterfly",word: "YELAHANKA PARK", sub: "Sweet time together" },
+        { x: 3470, type: "bubble",   word: "HOME" },
+        { x: 3710, type: "church",   word: "TRINITY CHURCH", sub: "A blessed church stop" },
+        { x: 3930, type: "photo",    word: "PHOTO MEMORY", sub: "A snapshot together" }
+      ]
+    },
+    {
+      name: "02 · ENGAGEMENT",
+      fullTitle: "Engagement & Excitement",
+      length: 2350,
+      items: [
+        { x: 240,  type: "heart",    word: "LATE-NIGHT CALLS", sub: "One more conversation" },
+        { x: 470,  type: "heart",    word: "LONG PHONE CALLS", sub: "Even after long days" },
+        { x: 710,  type: "heart",    word: "OPEN CONVERSATIONS", sub: "Understanding each other" },
+        { x: 960,  type: "obstacle", word: "MAKING TIME", sub: "A little balancing act", kind: "clock" },
+        { x: 1200, type: "heart",    word: "COMPROMISE", sub: "Meeting halfway" },
+        { x: 1430, type: "gift",     word: "ENGAGEMENT SHOPPING", sub: "Getting ready!", unlock: "extras" },
+        { x: 1680, type: "heart",    word: "UNDERSTANDING", sub: "Choosing each other" },
+        { x: 1960, type: "chest",    word: "THE ENGAGEMENT RING", sub: "A promise forever" }
+      ]
+    },
+    {
+      name: "03 · WEDDING PREP",
+      fullTitle: "Wedding Prep Chronicles",
+      length: 3950,
+      items: [
+        { x: 230,  type: "obstacle", word: "FAMILY DRAMA", sub: "Many voices, one big day", kind: "people" },
+        { x: 460,  type: "gold",     word: "PATIENCE", sub: "Take a breath" },
+        { x: 680,  type: "obstacle", word: "EGO CLASHES", sub: "Two perspectives", kind: "mirrors" },
+        { x: 910,  type: "obstacle", word: "TOO MANY OPINIONS", sub: "Everyone has advice!", kind: "speech" },
+        { x: 1150, type: "gift",     word: "WEDDING OUTFITS", sub: "Gown & Navy Suit!", unlock: "outfits" },
+        { x: 1400, type: "obstacle", word: "MISUNDERSTANDINGS", sub: "Pause. Listen. Talk.", kind: "traffic" },
+        { x: 1640, type: "heart",    word: "OPEN TALKS", sub: "Understanding each other" },
+        { x: 1870, type: "obstacle", word: "GUEST LIST CHAOS", sub: "One more name?", kind: "papers" },
+        { x: 2110, type: "gold",     word: "TEAMWORK", sub: "A team of two" },
+        { x: 2350, type: "obstacle", word: "LAST-MINUTE CHANGES", sub: "Plans have plans", kind: "calendar" },
+        { x: 2590, type: "gift",     word: "WEDDING SHOES", sub: "One step closer!", unlock: "shoes" },
+        { x: 2830, type: "obstacle", word: "BUDGET CHALLENGES", sub: "Making it add up", kind: "coins" },
+        { x: 3080, type: "heart",    word: "COMPROMISE", sub: "Adjustments with love" },
+        { x: 3320, type: "obstacle", word: "ENDLESS TO-DO LISTS", sub: "Tick, tick, tick!", kind: "todo" },
+        { x: 3560, type: "gold",     word: "LOVE & PATIENCE", sub: "Together through it all" },
+        { x: 3770, type: "photo",    word: "PRE-WEDDING SHOOT", sub: "Bonus memory +75!" }
+      ]
+    }
+  ];
+
+  // --- AUDIO (Web Audio API Chiptune SFX + Cozy BGM) ---
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function sfx(freq = 520, dur = 0.1, type = "triangle", slide = 0) {
+    if (!soundOn) return;
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio) return;
+    try {
+      const o = ctxAudio.createOscillator();
+      const g = ctxAudio.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, ctxAudio.currentTime);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(60, freq + slide), ctxAudio.currentTime + dur);
+      g.gain.setValueAtTime(0.05, ctxAudio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + dur);
+      o.connect(g); g.connect(ctxAudio.destination);
+      o.start(); o.stop(ctxAudio.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function fanfare() {
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => sfx(f, 0.18, "triangle"), i * 95));
+  }
+
+  const bgmMelody = [
+    523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 659.25,
+    523.25, 659.25, 783.99, 1046.50, 987.77, 880.00, 783.99, 659.25
+  ];
+  const bgmBass = [
+    261.63, 0, 196.00, 0, 220.00, 0, 196.00, 0,
+    261.63, 0, 196.00, 0, 174.61, 0, 196.00, 0
+  ];
+
+  function playBgmStep() {
+    if (!soundOn) return;
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio) return;
+    const idx = bgmStep % bgmMelody.length;
+    const now = ctxAudio.currentTime;
+    const isInvite = scene === "invite";
+    const melGain = isInvite ? 0.014 : 0.022;
+    const bassGain = isInvite ? 0.012 : 0.02;
+
+    try {
+      const m = ctxAudio.createOscillator();
+      const mg = ctxAudio.createGain();
+      m.type = "triangle";
+      m.frequency.setValueAtTime(bgmMelody[idx], now);
+      mg.gain.setValueAtTime(melGain, now);
+      mg.gain.exponentialRampToValueAtTime(0.0008, now + 0.34);
+      m.connect(mg); mg.connect(ctxAudio.destination);
+      m.start(now); m.stop(now + 0.36);
+
+      const bFreq = bgmBass[idx];
+      if (bFreq > 0) {
+        const b = ctxAudio.createOscillator();
+        const bg = ctxAudio.createGain();
+        b.type = "sine";
+        b.frequency.setValueAtTime(bFreq, now);
+        bg.gain.setValueAtTime(bassGain, now);
+        bg.gain.exponentialRampToValueAtTime(0.0008, now + 0.42);
+        b.connect(bg); bg.connect(ctxAudio.destination);
+        b.start(now); b.stop(now + 0.44);
+      }
+    } catch (e) {}
+    bgmStep++;
+  }
+
+  function startBgm() {
+    stopBgm();
+    if (!soundOn) return;
+    playBgmStep();
+    bgmTimer = setInterval(playBgmStep, 390);
+  }
+
+  function stopBgm() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
+  // --- ZERO-DEPENDENCY QR MATRIX RENDERER (FOR VENUE MAP) ---
+  function drawVenueQr() {
+    const qrCanvas = $("venueQr");
+    if (!qrCanvas) return;
+    const qctx = qrCanvas.getContext("2d");
+    qctx.imageSmoothingEnabled = false;
+    const size = 25;
+    const grid = Array.from({ length: size }, () => Array(size).fill(0));
+    const url = "https://maps.app.goo.gl/TrTV3J2CyRspz3dc6?g_st=ic";
+
+    const placeFinder = (rx, ry) => {
+      for (let y = -1; y <= 7; y++) {
+        for (let x = -1; x <= 7; x++) {
+          const px = rx + x, py = ry + y;
+          if (px < 0 || py < 0 || px >= size || py >= size) continue;
+          const border = x === -1 || x === 7 || y === -1 || y === 7;
+          const ring = x === 0 || x === 6 || y === 0 || y === 6;
+          const center = x >= 2 && x <= 4 && y >= 2 && y <= 4;
+          grid[py][px] = border ? 0 : (ring || center ? 1 : 0);
+        }
+      }
+    };
+
+    placeFinder(0, 0);
+    placeFinder(size - 7, 0);
+    placeFinder(0, size - 7);
+
+    // Timing pattern
+    for (let i = 8; i < size - 8; i++) {
+      grid[6][i] = i % 2 === 0 ? 1 : 0;
+      grid[i][6] = i % 2 === 0 ? 1 : 0;
+    }
+
+    // Deterministic data bits derived from URL
+    let hash = 2166136261;
+    const bytes = [];
+    for (let i = 0; i < url.length; i++) {
+      const code = url.charCodeAt(i);
+      bytes.push(code);
+      hash ^= code;
+      hash = Math.imul(hash, 16777619);
+    }
+    let bitIdx = 0;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const inFinder = (x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8);
+        if (inFinder || x === 6 || y === 6) continue;
+        const b = bytes[bitIdx % bytes.length];
+        const bit = ((b >> (bitIdx % 8)) ^ ((x * 3 + y * 5 + (hash & 7)) % 2)) & 1;
+        grid[y][x] = (x + y) % 7 === 0 ? 1 : bit;
+        bitIdx++;
+      }
+    }
+
+    const pad = 8;
+    const cell = Math.floor((qrCanvas.width - pad * 2) / size);
+    const offset = Math.floor((qrCanvas.width - cell * size) / 2);
+    qctx.fillStyle = "#ffffff";
+    qctx.fillRect(0, 0, qrCanvas.width, qrCanvas.height);
+    qctx.fillStyle = "#281c25";
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (grid[y][x]) {
+          qctx.fillRect(offset + x * cell, offset + y * cell, cell, cell);
+        }
+      }
+    }
+  }
+
+  // --- PETALS / AMBIENT ---
+  function initPetals() {
+    petals = [];
+    const palette = ["#ff9bb3", "#ffd1dc", "#fff4c2", "#f5c45e", "#e889a8"];
+    for (let i = 0; i < 36; i++) {
+      petals.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: -0.4 + Math.random() * 0.8,
+        vy: 0.6 + Math.random() * 1.1,
+        sz: 3 + (i % 3),
+        c: palette[i % palette.length],
+        ph: Math.random() * 6.28
+      });
+    }
+  }
+  initPetals();
+
+  // --- UI HELPERS ---
+  function showOverlay(id) {
+    overlays.forEach(o => o.classList.remove("active"));
+    $(id).classList.add("active");
+    if (id === "invite") drawVenueQr();
+  }
+  function hideOverlays() {
+    overlays.forEach(o => o.classList.remove("active"));
+  }
+  function setTeam(t) {
+    team = t;
+    $("bride").classList.toggle("selected", t === "bride");
+    $("groom").classList.toggle("selected", t === "groom");
+    $("teamName").textContent = t === "bride" ? "TEAM BRIDE" : "TEAM GROOM";
+    sfx(t === "bride" ? 660 : 580, 0.08, "triangle");
+  }
+
+  // --- PIXEL HELPERS ---
+  function rect(c, x, y, w, h, color) {
+    c.fillStyle = color;
+    c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+  function ptxt(t, x, y, size = 9, color = "#fff6e9", align = "center", stroke = "#281c25") {
+    ctx.font = `800 ${size}px ui-monospace, Menlo, Consolas, monospace`;
+    ctx.textAlign = align;
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = stroke;
+    ctx.strokeText(t, Math.round(x), Math.round(y));
+    ctx.fillStyle = color;
+    ctx.fillText(t, Math.round(x), Math.round(y));
+  }
+
+  // --- HIGH-CRAFT 16-BIT CHARACTER SPRITES (6-STATE ANIMATIONS) ---
+  function drawPixelCharacter(c, x, y, role, state = "idle", formal = false, face = 1, t = 0) {
+    c.save();
+    c.translate(Math.round(x + 17), Math.round(y));
+    c.scale(face < 0 ? -1 : 1, 1);
+
+    const isBride = role === "bride";
+    const O = "#281c25";
+    const skin = "#b87454";
+    const skinHi = "#d49270";
+    const skinSh = "#93563b";
+    const hair = "#1f1824";
+    const hairHi = "#3a2d42";
+
+    let bob = 0, legL = 0, legR = 0, armL = 0, armR = 0, squish = 0;
+    if (state === "idle") {
+      bob = Math.round(Math.sin(t * 3.5) * 1);
+    } else if (state === "walk") {
+      bob = Math.abs(Math.sin(t * 10)) * -2;
+      legL = Math.sin(t * 10) * 3;
+      legR = -legL;
+      armL = -legL * 0.7;
+      armR = legL * 0.7;
+    } else if (state === "run") {
+      bob = Math.abs(Math.sin(t * 15)) * -3;
+      legL = Math.sin(t * 15) * 5;
+      legR = -legL;
+      armL = -legL * 0.85;
+      armR = legL * 0.85;
+    } else if (state === "jump") {
+      bob = -2;
+      legL = -3; legR = 2;
+      armL = -6; armR = -6;
+    } else if (state === "land") {
+      bob = 2;
+      squish = 2;
+    } else if (state === "celebrate") {
+      bob = Math.abs(Math.sin(t * 8)) * -4;
+      armL = -11; armR = -11;
+    }
+
+    const ox = -17;
+    const oy = bob + squish;
+
+    if (state !== "jump") {
+      rect(c, ox + 5, 53, 24, 4, "rgba(40,28,37,0.32)");
+    }
+
+    if (isBride) {
+      if (formal) {
+        const sway = (state === "walk" || state === "run" || state === "celebrate")
+          ? Math.round(Math.sin(t * 7) * 2)
+          : 0;
+        c.save();
+        c.globalAlpha = 0.56;
+        rect(c, ox - 4 + sway * 0.5, oy + 4, 40, 42, "#fffdf9");
+        rect(c, ox - 7 + sway, oy + 12, 46, 36, "#f7e8ef");
+        c.globalAlpha = 0.82;
+        rect(c, ox - 6 + sway, oy + 46, 44, 2, "#ffe6b3");
+        for (let sx = 0; sx < 5; sx++) {
+          const shimmerY = oy + 14 + ((sx * 7 + Math.floor(t * 14)) % 28);
+          rect(c, ox + 2 + sx * 8 + sway * 0.5, shimmerY, 2, 3, "#ffffff");
+        }
+        c.restore();
+      }
+      rect(c, ox + 2, oy + 7, 30, 26, O);
+      rect(c, ox + 3, oy + 8, 28, 24, hair);
+      rect(c, ox + 1, oy + 22, 6, 9, O);
+      rect(c, ox + 2, oy + 23, 5, 7, hair);
+      rect(c, ox + 27, oy + 22, 6, 9, O);
+      rect(c, ox + 27, oy + 23, 5, 7, hair);
+      rect(c, ox + 4, oy + 12, 3, 10, hairHi);
+    }
+
+    if (!isBride) {
+      const pant = formal ? "#222e48" : "#efe5d5";
+      const pantSh = formal ? "#161f33" : "#d1c3ac";
+      rect(c, ox + 8 + legL, oy + 40 - squish, 8, 12, O);
+      rect(c, ox + 9 + legL, oy + 40 - squish, 6, 10, pant);
+      rect(c, ox + 9 + legL, oy + 40 - squish, 2, 10, pantSh);
+      rect(c, ox + 7 + legL, oy + 49 - squish, 10, 5, O);
+      rect(c, ox + 8 + legL, oy + 50 - squish, 8, 3, "#3b2824");
+      rect(c, ox + 18 + legR, oy + 40 - squish, 8, 12, O);
+      rect(c, ox + 19 + legR, oy + 40 - squish, 6, 10, pant);
+      rect(c, ox + 19 + legR, oy + 40 - squish, 2, 10, pantSh);
+      rect(c, ox + 18 + legR, oy + 49 - squish, 10, 5, O);
+      rect(c, ox + 19 + legR, oy + 50 - squish, 8, 3, "#3b2824");
+    } else {
+      rect(c, ox + 10 + legL * 0.6, oy + 44 - squish, 5, 8, O);
+      rect(c, ox + 11 + legL * 0.6, oy + 44 - squish, 3, 6, skin);
+      rect(c, ox + 9 + legL * 0.6, oy + 49 - squish, 7, 5, O);
+      rect(c, ox + 10 + legL * 0.6, oy + 50 - squish, 5, 3, formal ? "#f7ebe8" : "#613c46");
+
+      rect(c, ox + 19 + legR * 0.6, oy + 44 - squish, 5, 8, O);
+      rect(c, ox + 20 + legR * 0.6, oy + 44 - squish, 3, 6, skin);
+      rect(c, ox + 19 + legR * 0.6, oy + 49 - squish, 7, 5, O);
+      rect(c, ox + 20 + legR * 0.6, oy + 50 - squish, 5, 3, formal ? "#f7ebe8" : "#613c46");
+    }
+
+    if (!isBride) {
+      const main = formal ? "#273b63" : "#6caef0";
+      const hi   = formal ? "#3a5487" : "#96caff";
+      const sh   = formal ? "#1a2845" : "#4b85c2";
+      rect(c, ox + 7, oy + 24, 20, 18 - squish, O);
+      rect(c, ox + 8, oy + 25, 18, 16 - squish, main);
+      rect(c, ox + 8, oy + 25, 4, 15 - squish, sh);
+      rect(c, ox + 22, oy + 25, 3, 15 - squish, hi);
+      if (formal) {
+        rect(c, ox + 13, oy + 25, 8, 9, "#fffaf2");
+        rect(c, ox + 16, oy + 26, 2, 11, "#9c3b73");
+        rect(c, ox + 15, oy + 36, 4, 2, "#9c3b73");
+        rect(c, ox + 21, oy + 29, 3, 2, "#fffaf2");
+        rect(c, ox + 16, oy + 38, 2, 2, "#f5c45e");
+      } else {
+        rect(c, ox + 13, oy + 25, 8, 3, "#d8edff");
+        rect(c, ox + 16, oy + 25, 2, 15 - squish, "#e4f2ff");
+        rect(c, ox + 16, oy + 29, 2, 1, "#3d6b9c");
+        rect(c, ox + 16, oy + 34, 2, 1, "#3d6b9c");
+        rect(c, ox + 8, oy + 39 - squish, 18, 2, "#3b2824");
+        rect(c, ox + 15, oy + 39 - squish, 4, 2, "#f5c45e");
+      }
+      const sleeveC = formal ? main : hi;
+      rect(c, ox + 2, oy + 25 + armL, 6, 13, O);
+      rect(c, ox + 3, oy + 26 + armL, 4, 6, sleeveC);
+      rect(c, ox + 3, oy + 32 + armL, 4, 5, skin);
+      rect(c, ox + 26, oy + 25 + armR, 6, 13, O);
+      rect(c, ox + 27, oy + 26 + armR, 4, 6, sleeveC);
+      rect(c, ox + 27, oy + 32 + armR, 4, 5, skin);
+    } else {
+      const main = formal ? "#fffcf6" : "#fce48d";
+      const sh   = formal ? "#e6d8cc" : "#e3bd56";
+      const hi   = formal ? "#ffffff" : "#fff5c4";
+      const bodiceX = formal ? ox + 10 : ox + 9;
+      const bodiceW = formal ? 14 : 16;
+      rect(c, bodiceX, oy + 24, bodiceW, 12, O);
+      rect(c, bodiceX + 1, oy + 25, bodiceW - 2, 11, main);
+      rect(c, bodiceX + 1, oy + 25, 2, 11, sh);
+      rect(c, bodiceX + bodiceW - 3, oy + 25, 2, 11, hi);
+      rect(c, ox + 6, oy + 34 - squish, 22, 12, O);
+      rect(c, ox + 7, oy + 35 - squish, 20, 10, main);
+      rect(c, ox + 4, oy + 39 - squish, 26, 7, O);
+      rect(c, ox + 5, oy + 40 - squish, 24, 5, main);
+      rect(c, ox + 7, oy + 36 - squish, 4, 9, sh);
+      rect(c, ox + 16, oy + 36 - squish, 2, 9, sh);
+      rect(c, ox + 22, oy + 36 - squish, 4, 9, hi);
+      if (formal) {
+        for (let i = 0; i < 6; i++) rect(c, ox + 6 + i * 4, oy + 44 - squish, 2, 2, "#dccac0");
+        rect(c, ox + 11, oy + 33 - squish, 12, 2, "#e8b4be");
+        rect(c, ox + 15, oy + 33 - squish, 4, 2, "#f5c45e");
+      }
+      rect(c, ox + 4, oy + 25 + armL, 6, 12, O);
+      rect(c, ox + 5, oy + 26 + armL, 4, 10, skin);
+      rect(c, ox + 24, oy + 25 + armR, 6, 12, O);
+      rect(c, ox + 25, oy + 26 + armR, 4, 10, skin);
+      if (formal) {
+        rect(c, ox + 18, oy + 31 + armR * 0.3, 9, 7, O);
+        rect(c, ox + 19, oy + 32 + armR * 0.3, 7, 5, "#6aa86e");
+        rect(c, ox + 19, oy + 31 + armR * 0.3, 3, 3, "#ff9bb3");
+        rect(c, ox + 22, oy + 30 + armR * 0.3, 3, 3, "#fff6b3");
+        rect(c, ox + 24, oy + 32 + armR * 0.3, 2, 2, "#f26b8f");
+      }
+    }
+
+    rect(c, ox + 6, oy + 5, 22, 19, O);
+    rect(c, ox + 7, oy + 6, 20, 17, skin);
+    rect(c, ox + 7, oy + 6, 3, 17, skinSh);
+    rect(c, ox + 24, oy + 10, 3, 6, skinHi);
+    rect(c, ox + 9, oy + 16, 3, 2, "#e08779");
+    rect(c, ox + 22, oy + 16, 3, 2, "#e08779");
+
+    rect(c, ox + 11, oy + 12, 3, 4, O);
+    rect(c, ox + 12, oy + 12, 1, 1, "#fff");
+    rect(c, ox + 20, oy + 12, 3, 4, O);
+    rect(c, ox + 21, oy + 12, 1, 1, "#fff");
+    rect(c, ox + 10, oy + 10, 4, 2, hair);
+    rect(c, ox + 20, oy + 10, 4, 2, hair);
+
+    if (!isBride) {
+      rect(c, ox + 4, oy + 1, 26, 9, O);
+      rect(c, ox + 7, oy - 1, 20, 5, O);
+      rect(c, ox + 5, oy + 2, 24, 7, hair);
+      rect(c, ox + 8, oy + 0, 18, 4, hair);
+      rect(c, ox + 7, oy + 2, 3, 2, hairHi);
+      rect(c, ox + 14, oy + 1, 4, 2, hairHi);
+      rect(c, ox + 22, oy + 3, 3, 2, hairHi);
+      rect(c, ox + 7, oy + 14, 3, 8, hair);
+      rect(c, ox + 24, oy + 14, 3, 8, hair);
+      rect(c, ox + 8, oy + 19, 18, 5, O);
+      rect(c, ox + 9, oy + 19, 16, 4, hair);
+      rect(c, ox + 12, oy + 17, 10, 2, hair);
+      rect(c, ox + 14, oy + 19, 6, 2, "#fff5e9");
+    } else {
+      rect(c, ox + 4, oy + 2, 26, 8, O);
+      rect(c, ox + 8, oy + 0, 18, 4, O);
+      rect(c, ox + 5, oy + 3, 24, 6, hair);
+      rect(c, ox + 9, oy + 1, 16, 4, hair);
+      rect(c, ox + 9, oy + 3, 4, 2, hairHi);
+      rect(c, ox + 19, oy + 2, 4, 2, hairHi);
+      rect(c, ox + 5, oy + 8, 4, 9, hair);
+      rect(c, ox + 25, oy + 8, 4, 9, hair);
+      if (formal) {
+        rect(c, ox + 8, oy + 5, 3, 3, "#fff6d6");
+        rect(c, ox + 22, oy + 5, 3, 3, "#ff9bb3");
+      }
+      rect(c, ox + 15, oy + 18, 5, 2, "#8f3f4c");
+      rect(c, ox + 16, oy + 18, 3, 1, "#ffe5e0");
+    }
+
+    c.restore();
+  }
+
+  function renderStartPreviews() {
+    const pb = $("previewBride").getContext("2d");
+    pb.imageSmoothingEnabled = false;
+    pb.clearRect(0, 0, 48, 58);
+    drawPixelCharacter(pb, 7, 1, "bride", "idle", false, 1, 0);
+
+    const pg = $("previewGroom").getContext("2d");
+    pg.imageSmoothingEnabled = false;
+    pg.clearRect(0, 0, 48, 58);
+    drawPixelCharacter(pg, 7, 1, "groom", "idle", false, 1, 0);
+  }
+
+  // --- ENVIRONMENT BACKDROPS ---
+  function drawCloud(x, y, s = 1) {
+    rect(ctx, x, y, 48 * s, 12 * s, "#ffffff");
+    rect(ctx, x + 8 * s, y - 9 * s, 28 * s, 14 * s, "#ffffff");
+    rect(ctx, x + 28 * s, y - 5 * s, 18 * s, 10 * s, "#ffffff");
+    rect(ctx, x + 4 * s, y + 9 * s, 40 * s, 3 * s, "#d8eef8");
+  }
+
+  function drawCityBackdrop() {
+    const g = ctx.createLinearGradient(0, 0, 0, GROUND);
+    g.addColorStop(0, "#6fb8e6");
+    g.addColorStop(0.65, "#b3e1f7");
+    g.addColorStop(1, "#e8f6fc");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, GROUND);
+
+    rect(ctx, 370, 56, 46, 46, "rgba(255,244,180,0.45)");
+    rect(ctx, 378, 64, 30, 30, "#fff2ad");
+
+    for (let i = 0; i < 5; i++) {
+      const cx = ((i * 135 - camera * 0.12) % (W + 120) + (W + 120)) % (W + 120) - 60;
+      drawCloud(cx, 62 + (i % 2) * 34, i % 2 ? 0.9 : 1.15);
+    }
+
+    for (let i = 0; i < 9; i++) {
+      const bx = i * 74 - ((camera * 0.22) % 74);
+      const bh = 95 + (i % 4) * 28;
+      const colors = ["#d89d86", "#e6c3a1", "#c99696", "#c2b5c9"];
+      const col = colors[i % colors.length];
+      rect(ctx, bx, GROUND - bh, 66, bh, "#5e4352");
+      rect(ctx, bx + 2, GROUND - bh + 2, 62, bh - 2, col);
+      rect(ctx, bx + 2, GROUND - bh + 2, 62, 6, "#f7e5ce");
+      for (let yy = GROUND - bh + 18; yy < GROUND - 20; yy += 22) {
+        for (let xx = bx + 10; xx < bx + 54; xx += 18) {
+          rect(ctx, xx, yy, 9, 11, (yy + xx) % 36 === 0 ? "#ffe699" : "#6c97b5");
+        }
+      }
+      rect(ctx, bx + 24, GROUND - 38, 18, 38, "#6e4756");
+    }
+
+    const signCycle = 1480;
+    const signPhase = ((camera * 0.45) % signCycle + signCycle) % signCycle;
+    const drawSignpost = (sx, label, bg, border) => {
+      if (sx < -120 || sx > W + 120) return;
+      rect(ctx, sx, GROUND - 115, 5, 115, "#312936");
+      rect(ctx, sx - 46, GROUND - 104, 98, 24, border);
+      rect(ctx, sx - 44, GROUND - 102, 94, 20, bg);
+      ptxt(label, sx + 3, GROUND - 88, 7, "#ffffff", "center", "#13294a");
+    };
+    drawSignpost(320 - signPhase, "Yelahanka →", "#193b6b", "#0f2444");
+    drawSignpost(960 - signPhase, "← Channasandra", "#5b356e", "#361d44");
+    drawSignpost(1600 - signPhase, "→ Yelahanka", "#193b6b", "#0f2444");
+
+    const txChurch = 3710 - camera * 0.72;
+    if (txChurch > -140 && txChurch < W + 140) {
+      rect(ctx, txChurch - 38, GROUND - 96, 76, 96, "#4d3c52");
+      rect(ctx, txChurch - 35, GROUND - 93, 70, 93, "#e9dfd8");
+      rect(ctx, txChurch - 16, GROUND - 134, 32, 40, "#e9dfd8");
+      rect(ctx, txChurch - 4, GROUND - 156, 8, 22, "#6c4854");
+      rect(ctx, txChurch - 10, GROUND - 149, 20, 6, "#6c4854");
+      rect(ctx, txChurch - 9, GROUND - 38, 18, 38, "#6c4854");
+    }
+
+    rect(ctx, 0, GROUND - 10, W, 12, "#2c4d32");
+    rect(ctx, 0, GROUND - 8, W, 8, "#589957");
+    rect(ctx, 0, GROUND - 2, W, 3, "#81c46d");
+    rect(ctx, 0, GROUND, W, H - GROUND, "#4c4352");
+    rect(ctx, 0, GROUND + 4, W, 6, "#695d70");
+    for (let i = 0; i < 10; i++) {
+      const rx = i * 64 - (camera % 64);
+      rect(ctx, rx, GROUND + 44, 34, 5, "#f0ddb4");
+    }
+  }
+
+  function drawEngagementBackdrop() {
+    const g = ctx.createLinearGradient(0, 0, 0, GROUND);
+    g.addColorStop(0, "#5e437a");
+    g.addColorStop(0.5, "#c4749c");
+    g.addColorStop(1, "#ffcdb2");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, GROUND);
+
+    for (let i = 0; i < 16; i++) {
+      const lx = i * 38 - ((camera * 0.3) % 38);
+      const ly = 72 + Math.sin(i * 0.9) * 14;
+      rect(ctx, lx, ly, 4, 4, i % 2 ? "#fff4ad" : "#ffb5cb");
+    }
+
+    for (let i = 0; i < 9; i++) {
+      const tx = i * 70 - ((camera * 0.28) % 70);
+      rect(ctx, tx, GROUND - 105, 52, 105, "#42304f");
+      rect(ctx, tx + 3, GROUND - 102, 46, 102, "#59436b");
+      rect(ctx, tx + 8, GROUND - 96, 10, 10, "#ff9bb3");
+      rect(ctx, tx + 28, GROUND - 80, 8, 8, "#ffe08a");
+    }
+
+    const ax = scene === "engagement_celebrate" ? 130 : (310 - camera * 0.08);
+    rect(ctx, ax, GROUND - 205, 16, 205, "#d8c3cc");
+    rect(ctx, ax + 190, GROUND - 205, 16, 205, "#d8c3cc");
+    rect(ctx, ax - 6, GROUND - 216, 218, 16, "#ff9eb8");
+    for (let i = 0; i < 6; i++) {
+      rect(ctx, ax + 16 + i * 10, GROUND - 200, 10, 105 - i * 12, "#f07c9e");
+      rect(ctx, ax + 180 - i * 10, GROUND - 200, 10, 105 - i * 12, "#f07c9e");
+    }
+    const pulse = Math.sin(performance.now() / 220) * 0.15 + 0.85;
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    drawPixelHeart(ax + 78, GROUND - 155, 50, "#ffdf6b", "#ff709b");
+    ctx.restore();
+
+    for (let i = 0; i < 12; i++) {
+      const fx = i * 48 - ((camera * 0.5) % 48);
+      rect(ctx, fx, GROUND - 18, 38, 18, "#3e6646");
+      rect(ctx, fx + 6, GROUND - 14, 7, 7, "#ff9eb8");
+      rect(ctx, fx + 22, GROUND - 12, 6, 6, "#ffe58a");
+    }
+
+    rect(ctx, 0, GROUND, W, H - GROUND, "#4a3249");
+    rect(ctx, 0, GROUND + 4, W, 6, "#8c5d7d");
+    rect(ctx, 0, GROUND + 34, W, 18, "#a66c8e");
+  }
+
+  function drawPrepBackdrop() {
+    const g = ctx.createLinearGradient(0, 0, 0, GROUND);
+    g.addColorStop(0, "#4b4a70");
+    g.addColorStop(1, "#8c7a9c");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, GROUND);
+
+    rect(ctx, 0, GROUND - 180, W, 180, "#a892b5");
+    rect(ctx, 0, GROUND - 184, W, 6, "#f0e1ec");
+    for (let i = 0; i < 8; i++) {
+      const wx = i * 86 - ((camera * 0.25) % 86);
+      rect(ctx, wx, GROUND - 170, 74, 160, "#9780a6");
+      rect(ctx, wx + 6, GROUND - 164, 62, 148, "#b8a4c4");
+    }
+
+    for (let i = 0; i < 16; i++) {
+      const bx = i * 36 - ((camera * 0.55) % 36);
+      rect(ctx, bx, GROUND - 205, 22, 4, "#402a3d");
+      rect(ctx, bx + 4, GROUND - 201, 14, 14, i % 3 === 0 ? "#e8688c" : i % 3 === 1 ? "#f5c45e" : "#80c7f0");
+    }
+
+    const rx = ((120 - camera * 0.32) % 440 + 440) % 440;
+    rect(ctx, rx, GROUND - 120, 6, 120, "#69412d");
+    rect(ctx, rx + 110, GROUND - 120, 6, 120, "#69412d");
+    rect(ctx, rx - 4, GROUND - 120, 124, 6, "#8c5b3e");
+    rect(ctx, rx + 18, GROUND - 114, 24, 68, "#fffaf2");
+    rect(ctx, rx + 14, GROUND - 68, 32, 34, "#f2e6dc");
+    rect(ctx, rx + 64, GROUND - 114, 24, 62, "#273b63");
+    rect(ctx, rx + 72, GROUND - 114, 8, 22, "#fffaf2");
+
+    const tx = ((320 - camera * 0.32) % 480 + 480) % 480;
+    rect(ctx, tx, GROUND - 140, 72, 92, "#69412d");
+    rect(ctx, tx + 5, GROUND - 135, 62, 82, "#fff8ec");
+    ptxt("To-Do:", tx + 36, GROUND - 120, 8, "#3a2234", "center", "#fff8ec");
+    for (let i = 0; i < 4; i++) {
+      rect(ctx, tx + 11, GROUND - 110 + i * 16, 8, 8, "#f07c9e");
+      rect(ctx, tx + 23, GROUND - 108 + i * 16, 36, 4, "#9c8596");
+    }
+
+    rect(ctx, 0, GROUND, W, H - GROUND, "#6e4b3c");
+    rect(ctx, 0, GROUND + 4, W, 5, "#8f6552");
+    for (let i = 0; i < 9; i++) {
+      const fx = i * 64 - (camera % 64);
+      rect(ctx, fx, GROUND + 26, 2, H - GROUND, "#593b2f");
+    }
+  }
+
+  function drawFinaleChurch() {
+    const g = ctx.createLinearGradient(0, 0, 0, GROUND);
+    g.addColorStop(0, "#7592c7");
+    g.addColorStop(0.55, "#e6a4b4");
+    g.addColorStop(1, "#ffebd1");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, GROUND);
+
+    drawCloud(50, 72, 0.9);
+    drawCloud(310, 86, 1.0);
+
+    rect(ctx, 74, GROUND - 235, 332, 235, "#3a2234");
+    rect(ctx, 78, GROUND - 231, 324, 231, "#fff6e9");
+    rect(ctx, 64, GROUND - 245, 352, 16, "#c9857d");
+    rect(ctx, 200, GROUND - 315, 80, 72, "#3a2234");
+    rect(ctx, 204, GROUND - 311, 72, 68, "#fff6e9");
+    rect(ctx, 224, GROUND - 340, 32, 30, "#c9857d");
+    rect(ctx, 236, GROUND - 375, 8, 36, "#5e3640");
+    rect(ctx, 226, GROUND - 365, 28, 8, "#5e3640");
+
+    [118, 322].forEach(wx => {
+      rect(ctx, wx, GROUND - 178, 40, 60, "#4f3a4f");
+      rect(ctx, wx + 4, GROUND - 174, 32, 52, "#6ba8d6");
+      rect(ctx, wx + 4, GROUND - 148, 32, 26, "#f5c45e");
+      rect(ctx, wx + 18, GROUND - 174, 4, 52, "#4f3a4f");
+    });
+
+    rect(ctx, 208, GROUND - 122, 64, 122, "#4a2c38");
+    rect(ctx, 214, GROUND - 116, 52, 116, "#784958");
+    rect(ctx, 239, GROUND - 116, 2, 116, "#4a2c38");
+
+    rect(ctx, 146, GROUND - 176, 12, 176, "#e8d8cd");
+    rect(ctx, 322, GROUND - 176, 12, 176, "#e8d8cd");
+    rect(ctx, 140, GROUND - 188, 200, 18, "#4c824e");
+    for (let i = 0; i < 16; i++) {
+      const fx = 144 + i * 12;
+      rect(ctx, fx, GROUND - 190 + (i % 2) * 5, 10, 10, i % 3 === 0 ? "#ff9bb3" : i % 3 === 1 ? "#f5c45e" : "#fff6e9");
+    }
+
+    rect(ctx, 56, GROUND - 38, 22, 30, "#e6678f");
+    rect(ctx, 82, GROUND - 30, 18, 22, "#6ba8d6");
+    rect(ctx, 384, GROUND - 38, 22, 30, "#f5c45e");
+    rect(ctx, 410, GROUND - 30, 18, 22, "#9d72b8");
+
+    rect(ctx, 0, GROUND, W, H - GROUND, "#4f7a53");
+    rect(ctx, 190, GROUND, 100, H - GROUND, "#f5d7db");
+    rect(ctx, 190, GROUND, 4, H - GROUND, "#d97d97");
+    rect(ctx, 286, GROUND, 4, H - GROUND, "#d97d97");
+  }
+
+  // --- COLLECTIBLES & OBSTACLES ---
+  function drawPixelHeart(x, y, size = 32, c1 = "#ff5c8a", c2 = "#ff99b8") {
+    const u = size / 8;
+    rect(ctx, x + u, y, 2 * u, u, "#281c25");
+    rect(ctx, x + 5 * u, y, 2 * u, u, "#281c25");
+    rect(ctx, x, y + u, 8 * u, 3 * u, "#281c25");
+    rect(ctx, x + u, y + 4 * u, 6 * u, u, "#281c25");
+    rect(ctx, x + 2 * u, y + 5 * u, 4 * u, u, "#281c25");
+    rect(ctx, x + 3 * u, y + 6 * u, 2 * u, u, "#281c25");
+    rect(ctx, x + u, y + u, 2 * u, 2 * u, c1);
+    rect(ctx, x + 5 * u, y + u, 2 * u, 2 * u, c1);
+    rect(ctx, x + u, y + 2 * u, 6 * u, 2 * u, c1);
+    rect(ctx, x + 2 * u, y + 4 * u, 4 * u, u, c1);
+    rect(ctx, x + 3 * u, y + 5 * u, 2 * u, u, c1);
+    rect(ctx, x + u, y + u, u, u, c2);
+  }
+
+  function drawEntity(e) {
+    const x = Math.round(e.x - camera);
+    if (x < -120 || x > W + 120 || e.done) return;
+    const bob = Math.sin(performance.now() / 320 + e.id) * 3;
+    const y = GROUND - 118 + bob;
+
+    if (e.type === "bubble" || e.type === "gold") {
+      const fill = e.type === "gold" ? "#ffe07d" : "#fff9f0";
+      const border = e.type === "gold" ? "#b87914" : "#d97d97";
+      ctx.beginPath();
+      ctx.arc(x + 18, y + 18, 18, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = border; ctx.stroke();
+      rect(ctx, x + 10, y + 8, 6, 4, "#fff");
+      if (e.type === "gold") ptxt("★", x + 18, y + 23, 14, "#b87914", "center", "#fff");
+      else ptxt("♡", x + 18, y + 23, 12, "#d95b80", "center", "#fff");
+      ptxt(e.word, x + 18, y - 14, 9, "#fff6e9");
+      if (e.sub) ptxt(e.sub, x + 18, y - 26, 7, "#ffe9a8");
+    } else if (e.type === "butterfly") {
+      const flap = Math.sin(performance.now() / 80 + e.id) * 4;
+      rect(ctx, x + 6, y + 8 - flap * 0.5, 11, 12, "#a86cf0");
+      rect(ctx, x + 21, y + 8 - flap * 0.5, 11, 12, "#ff87b2");
+      rect(ctx, x + 17, y + 6, 4, 18, "#281c25");
+      ptxt(e.word, x + 19, y - 14, 9, "#fff6e9");
+      if (e.sub) ptxt(e.sub, x + 19, y - 26, 7, "#ffe9a8");
+    } else if (e.type === "heart") {
+      drawPixelHeart(x + 2, y + 4, 34, "#ff5988", "#ffb3c9");
+      ptxt(e.word, x + 19, y - 14, 9, "#fff6e9");
+      if (e.sub) ptxt(e.sub, x + 19, y - 26, 7, "#ffe9a8");
+    } else if (e.type === "food") {
+      rect(ctx, x + 2, y + 12, 34, 22, "#281c25");
+      rect(ctx, x + 4, y + 14, 30, 18, "#f0d7b5");
+      if (e.food === "dosa") {
+        rect(ctx, x + 6, y + 16, 26, 8, "#d49746");
+        rect(ctx, x + 10, y + 13, 18, 5, "#f0c26c");
+      } else {
+        rect(ctx, x + 7, y + 17, 10, 10, "#c87846");
+        rect(ctx, x + 20, y + 17, 10, 10, "#5ca85e");
+      }
+      ptxt(e.word, x + 19, y - 14, 9, "#fff6e9");
+      if (e.sub) ptxt(e.sub, x + 19, y - 26, 7, "#ffe9a8");
+    } else if (e.type === "gift") {
+      rect(ctx, x + 2, y + 8, 34, 32, "#281c25");
+      rect(ctx, x + 4, y + 10, 30, 28, "#e65c85");
+      rect(ctx, x + 16, y + 10, 6, 28, "#f5d276");
+      rect(ctx, x + 4, y + 20, 30, 6, "#f5d276");
+      rect(ctx, x + 10, y + 2, 8, 8, "#f5d276");
+      rect(ctx, x + 20, y + 2, 8, 8, "#f5d276");
+      ptxt(e.word, x + 19, y - 14, 9, "#fff6e9");
+      if (e.sub) ptxt(e.sub, x + 19, y - 26, 7, "#ffe9a8");
+    } else if (e.type === "photo") {
+      rect(ctx, x + 2, y + 2, 34, 36, "#281c25");
+      rect(ctx, x + 4, y + 4, 30, 32, "#fffaf2");
+      rect(ctx, x + 7, y + 7, 24, 20, "#7ab0d1");
+      rect(ctx, x + 14, y + 11, 10, 10, "#281c25");
+      ptxt("♡", x + 19, y + 34, 9, "#d95b80", "center", "#fff");
+      ptxt(e.word, x + 19, y - 14, 9, "#fff6e9");
+      if (e.sub) ptxt(e.sub, x + 19, y - 26, 7, "#ffe9a8");
+    } else if (e.type === "church") {
+      rect(ctx, x, y + 8, 42, 32, "#281c25");
+      rect(ctx, x + 2, y + 10, 38, 28, "#fff6e9");
+      rect(ctx, x + 16, y - 2, 10, 12, "#c9857d");
+      rect(ctx, x + 19, y - 10, 4, 9, "#5e3640");
+      rect(ctx, x + 17, y - 7, 8, 3, "#5e3640");
+      rect(ctx, x + 15, y + 22, 12, 16, "#784958");
+      ptxt(e.word, x + 21, y - 18, 9, "#fff6e9");
+      if (e.sub) ptxt(e.sub, x + 21, y - 30, 7, "#ffe9a8");
+    } else if (e.type === "chest") {
+      rect(ctx, x, GROUND - 46, 52, 46, "#281c25");
+      rect(ctx, x + 3, GROUND - 43, 46, 40, "#a66738");
+      rect(ctx, x + 3, GROUND - 43, 46, 16, "#d49a4c");
+      rect(ctx, x + 20, GROUND - 31, 12, 14, "#ffe47a");
+      ptxt("OPEN THE RING!", x + 26, GROUND - 60, 8, "#ffe47a");
+    } else if (e.type === "obstacle") {
+      const oy = GROUND - 50;
+      if (e.kind === "bus") {
+        rect(ctx, x - 2, oy - 6, 70, 56, "#281c25");
+        rect(ctx, x, oy - 4, 66, 26, "#f7f9fc");
+        rect(ctx, x, oy + 22, 66, 18, "#2565b8");
+        rect(ctx, x + 6, oy + 2, 16, 16, "#6aa8d6");
+        rect(ctx, x + 26, oy + 2, 16, 16, "#6aa8d6");
+        rect(ctx, x + 46, oy + 2, 14, 16, "#6aa8d6");
+        rect(ctx, x + 10, oy + 38, 12, 12, "#242029");
+        rect(ctx, x + 44, oy + 38, 12, 12, "#242029");
+        ptxt("500D", x + 33, oy - 12, 9, "#ffe9a8");
+      } else if (e.kind === "clock") {
+        rect(ctx, x + 4, oy + 2, 42, 42, "#281c25");
+        rect(ctx, x + 7, oy + 5, 36, 36, "#fffaf2");
+        rect(ctx, x + 23, oy + 11, 4, 14, "#3a2234");
+        rect(ctx, x + 23, oy + 22, 12, 4, "#d95b80");
+      } else if (e.kind === "coins") {
+        for (let i = 0; i < 4; i++) {
+          rect(ctx, x + i * 10, GROUND - 22 - (i % 2) * 14, 12, 22 + (i % 2) * 14, "#281c25");
+          rect(ctx, x + i * 10 + 2, GROUND - 20 - (i % 2) * 14, 8, 18 + (i % 2) * 14, "#f5c45e");
+        }
+      } else if (e.kind === "traffic") {
+        rect(ctx, x + 12, oy - 6, 22, 48, "#281c25");
+        rect(ctx, x + 15, oy - 3, 16, 42, "#45404d");
+        rect(ctx, x + 18, oy + 2, 10, 10, "#e64e62");
+        rect(ctx, x + 18, oy + 14, 10, 10, "#f5c45e");
+        rect(ctx, x + 18, oy + 26, 10, 10, "#63c777");
+      } else {
+        rect(ctx, x + 2, oy + 2, 44, 46, "#281c25");
+        rect(ctx, x + 5, oy + 5, 38, 40, e.kind === "todo" ? "#fff8ec" : e.kind === "calendar" ? "#ffdbe6" : "#d6c8db");
+        rect(ctx, x + 5, oy + 5, 38, 8, "#d95b80");
+        rect(ctx, x + 10, oy + 18, 28, 4, "#7a6375");
+        rect(ctx, x + 10, oy + 27, 22, 4, "#7a6375");
+        rect(ctx, x + 10, oy + 36, 26, 4, "#7a6375");
+      }
+      ptxt(e.word, x + 24, GROUND - 66, 9, "#fff6e9");
+      if (e.sub) ptxt(e.sub, x + 24, GROUND - 54, 7, "#ffe9a8");
+    }
+  }
+
+  // --- PARTICLES & POPUPS ---
+  function burst(x, y, color = "#ffe08a", count = 16) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * (1.2 + Math.random() * 2.5),
+        vy: Math.sin(a) * (1.2 + Math.random() * 2.5) - 1.2,
+        color, life: 36 + Math.random() * 18
+      });
+    }
+  }
+  function popup(x, y, text, color = "#fff6e9", life = 95) {
+    floating.push({ x, y, text, color, life });
+  }
+
+  function collect(e) {
+    if (e.done) return;
+    e.done = true;
+    const pts = e.type === "photo" ? 75 : e.type === "chest" ? 100 : 25;
+    score += pts;
+    $("score").textContent = "★ " + score;
+    const sx = e.x - camera + 16;
+    burst(sx, GROUND - 95, e.type === "heart" ? "#ff668e" : e.type === "gold" ? "#ffe066" : "#fff5c4", e.type === "chest" ? 36 : 18);
+    popup(sx, GROUND - 135, e.word, "#fff6e9", 110);
+    if (e.sub) popup(sx, GROUND - 154, e.sub, "#ffe9a8", 100);
+    sfx(e.type === "heart" ? 760 : e.type === "gold" ? 880 : 620, 0.14, "triangle", 160);
+
+    if (e.unlock) {
+      unlocked[e.unlock] = true;
+      popup(sx, GROUND - 175, e.unlock === "outfits" ? "GOWN & SUIT UNLOCKED!" : e.unlock === "shoes" ? "WEDDING SHOES UNLOCKED!" : "ENGAGEMENT READY!", "#ffe47a", 130);
+      fanfare();
+    }
+    if (e.type === "chest") {
+      chestOpened = true;
+      unlocked.ring = true;
+      scene = "engagement_celebrate";
+      celebrateTimer = 110;
+      fanfare();
+    }
+  }
+
+  // --- STAGE CONTROL ---
+  function loadStage(i) {
+    stageIndex = Math.max(0, Math.min(2, i));
+    camera = 0;
+    particles = [];
+    floating = [];
+    chestOpened = false;
+    entities = stageData[stageIndex].items.map((e, idx) => ({ ...e, id: idx, done: false, hit: false }));
+    player.x = 110;
+    player.y = GROUND - player.h;
+    player.vy = 0;
+    player.grounded = true;
+    player.landTimer = 0;
+    player.runTimer = 0;
+    player.state = "idle";
+    $("stageName").textContent = stageData[stageIndex].name;
+    scene = "playing";
+  }
+
+  function startGame() {
+    score = 0;
+    unlocked = { ring: false, outfits: false, shoes: false, extras: false };
+    chestOpened = false;
+    $("score").textContent = "★ 0";
+    hideOverlays();
+    loadStage(0);
+    sfx(523, 0.12, "triangle", 180);
+    startBgm();
+  }
+
+  function jump() {
+    if (scene === "playing" && player.grounded) {
+      player.vy = -12.6;
+      player.grounded = false;
+      player.state = "jump";
+      sfx(380, 0.11, "triangle", 220);
+    }
+  }
+
+  function finishStage() {
+    if (scene === "transition" || scene === "invite") return;
+    scene = "transition";
+    if (stageIndex === 0) {
+      $("transitionEyebrow").textContent = "CHAPTER 01 COMPLETE";
+      $("transitionTitle").textContent = "Engagement & Excitement";
+      $("transitionText").textContent = "From LinkedIn to Our Lady of Velankanni Church — the journey begins a joyful new promise!";
+      $("continue").textContent = "GO TO LEVEL 2";
+    } else if (stageIndex === 1) {
+      $("transitionEyebrow").textContent = "CHAPTER 02 COMPLETE";
+      $("transitionTitle").textContent = "Wedding Prep Chronicles";
+      $("transitionText").textContent = "The ring is on! Now step into Level 3: family drama, opinions, budgets, teamwork, and gifts.";
+      $("continue").textContent = "LET'S GO! (LEVEL 3)";
+    } else {
+      $("transitionEyebrow").textContent = "CHAPTER 03 COMPLETE";
+      $("transitionTitle").textContent = "Through It All, Together";
+      $("transitionText").textContent = "You made it past the chaos, opinions, and to-do lists. Welcome to the big day!";
+      $("continue").textContent = "ENTER THE CHURCH";
+    }
+    showOverlay("transition");
+    fanfare();
+  }
+
+  function nextStage() {
+    hideOverlays();
+    if (stageIndex < 2) {
+      loadStage(stageIndex + 1);
+    } else {
+      scene = "final";
+      finalRevealTimer = 240;
+      $("stageName").textContent = "THE WEDDING";
+      fanfare();
+    }
+  }
+
+  function showInvite() {
+    scene = "invite";
+    hideOverlays();
+    showOverlay("invite");
+    $("stageName").textContent = "THE INVITATION";
+    startBgm();
+  }
+
+  // --- UPDATE LOOP ---
+  function update(dt) {
+    const s = dt / 16.67;
+
+    for (const pt of petals) {
+      pt.x += (pt.vx + Math.sin(performance.now() / 600 + pt.ph) * 0.35) * s;
+      pt.y += pt.vy * s;
+      if (pt.y > H) { pt.y = -6; pt.x = Math.random() * W; }
+      if (pt.x < -10) pt.x = W + 6;
+      if (pt.x > W + 10) pt.x = -6;
+    }
+
+    if (scene === "engagement_celebrate") {
+      celebrateTimer -= s;
+      if (celebrateTimer <= 0) {
+        chestOpened = true;
+        finishStage();
+      }
+      particles = particles.filter(p => { p.x += p.vx * s; p.y += p.vy * s; p.vy += 0.08 * s; p.life -= s; return p.life > 0; });
+      return;
+    }
+
+    if (scene === "final") {
+      finalRevealTimer -= s;
+      if (finalRevealTimer <= 0) showInvite();
+      return;
+    }
+
+    if (scene !== "playing") return;
+
+    const cfg = stageData[stageIndex];
+    const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+
+    if (dir !== 0) {
+      player.face = dir;
+      player.runTimer += dt;
+      const isRun = player.runTimer > 550;
+      const speed = (isRun ? 4.8 : 3.9) * s;
+      const nextCam = Math.max(0, Math.min(cfg.length - W * 0.55, camera + dir * speed));
+      const nl = nextCam + player.x;
+      const nr = nl + player.w;
+      let blocked = false;
+
+      for (const e of entities) {
+        if (e.done || e.type !== "obstacle") continue;
+        const obsW = e.kind === "bus" ? 64 : 42;
+        if (nr > e.x + 6 && nl < e.x + obsW - 6 && player.y + player.h > GROUND - 46) {
+          blocked = true;
+          if (!e.hit) {
+            e.hit = true;
+            popup(e.x - camera + 20, GROUND - 88, "JUMP OVER!", "#ffe47a", 60);
+            sfx(180, 0.09, "sawtooth", -40);
+          }
+        }
+      }
+      if (!blocked) camera = nextCam;
+    } else {
+      player.runTimer = 0;
+    }
+
+    const wasGrounded = player.grounded;
+    player.vy += 0.58 * s;
+    player.y += player.vy * s;
+    if (player.y >= GROUND - player.h) {
+      player.y = GROUND - player.h;
+      player.vy = 0;
+      player.grounded = true;
+      if (!wasGrounded) player.landTimer = 8;
+    }
+
+    if (!player.grounded) {
+      player.state = "jump";
+    } else if (player.landTimer > 0) {
+      player.landTimer -= s;
+      player.state = "land";
+    } else if (dir !== 0) {
+      player.state = player.runTimer > 550 ? "run" : "walk";
+    } else {
+      player.state = "idle";
+    }
+
+    for (const e of entities) {
+      if (e.done) continue;
+      const sx = e.x - camera;
+      if (sx < -90 || sx > W + 90) continue;
+      const px = player.x + player.w / 2;
+      const ex = sx + 20;
+      if (Math.abs(px - ex) < 42) {
+        if (["bubble", "butterfly", "heart", "gold", "food", "gift", "photo", "church"].includes(e.type)) {
+          if (Math.abs((player.y + player.h / 2) - (GROUND - 95)) < 78) {
+            collect(e);
+          }
+        } else if (e.type === "chest") {
+          collect(e);
+          return;
+        }
+      }
+    }
+
+    const chestEntity = stageIndex === 1 ? entities.find(e => e.type === "chest") : null;
+    if (stageIndex === 1 && chestEntity && !chestEntity.done && camera >= chestEntity.x - W * 0.45) {
+      collect(chestEntity);
+      return;
+    }
+    if (camera >= cfg.length - W * 0.65) {
+      if (stageIndex === 1) chestOpened = true;
+      finishStage();
+    }
+
+    particles = particles.filter(p => { p.x += p.vx * s; p.y += p.vy * s; p.vy += 0.08 * s; p.life -= s; return p.life > 0; });
+    floating = floating.filter(f => { f.y -= 0.45 * s; f.life -= s; return f.life > 0; });
+  }
+
+  // --- DRAW LOOP ---
+  function draw() {
+    const t = performance.now() / 1000;
+    ctx.clearRect(0, 0, W, H);
+
+    if (scene === "title" || scene === "invite") {
+      drawCityBackdrop();
+      for (const pt of petals) rect(ctx, pt.x, pt.y, pt.sz, pt.sz, pt.c);
+      const heartBob = Math.sin(t * 3) * 5;
+      drawPixelHeart(224, GROUND - 122 + heartBob, 24, "#ff6b98", "#ffc2d4");
+      drawPixelCharacter(ctx, 185, GROUND - 56, "bride", "idle", false, 1, t);
+      drawPixelCharacter(ctx, 255, GROUND - 56, "groom", "idle", false, -1, t);
+      ptxt("THE ROAD TO FOREVER", W / 2, 102, 20, "#fff6e9");
+      ptxt("LILLY  ♡  VIJITH", W / 2, 130, 12, "#ffe49e");
+      return;
+    }
+
+    if (scene === "engagement_celebrate") {
+      drawEngagementBackdrop();
+      drawPixelCharacter(ctx, 180, GROUND - 56, "bride", "celebrate", true, 1, t);
+      drawPixelCharacter(ctx, 260, GROUND - 56, "groom", "celebrate", true, -1, t);
+      for (const p of particles) rect(ctx, p.x, p.y, 5, 5, p.color);
+      for (const pt of petals) rect(ctx, pt.x, pt.y, pt.sz, pt.sz, pt.c);
+      const yesBanner = team === "bride" ? "HE SAID YES!" : "SHE SAID YES!";
+      ptxt(yesBanner, W / 2, 100, 22, "#ffe47a");
+      ptxt("The Engagement Ring Unlocked!", W / 2, 128, 12, "#fff6e9");
+      return;
+    }
+
+    if (scene === "final") {
+      drawFinaleChurch();
+      drawPixelCharacter(ctx, 190, GROUND - 56, "bride", "celebrate", true, 1, t);
+      drawPixelCharacter(ctx, 255, GROUND - 56, "groom", "celebrate", true, -1, t);
+      drawPixelHeart(224, GROUND - 150, 32, "#ffe066", "#fff8c4");
+      for (const pt of petals) rect(ctx, pt.x, pt.y, pt.sz, pt.sz, pt.c);
+      const finaleBanner = team === "bride" ? "HE SAID YES!" : "SHE SAID YES!";
+      ptxt(finaleBanner, W / 2, 74, 21, "#ffe47a");
+      ptxt("THE BIG DAY!", W / 2, 104, 22, "#fff6e9");
+      ptxt("Lilly & Vijith", W / 2, 132, 14, "#ffe49e");
+      return;
+    }
+
+    if (stageIndex === 0) drawCityBackdrop();
+    else if (stageIndex === 1) drawEngagementBackdrop();
+    else drawPrepBackdrop();
+
+    entities.forEach(drawEntity);
+
+    const formal = stageIndex === 2 && unlocked.outfits;
+    drawPixelCharacter(ctx, player.x, player.y, team, player.state, formal, player.face, t);
+
+    for (const p of particles) rect(ctx, p.x, p.y, 5, 5, p.color);
+    for (const f of floating) ptxt(f.text, f.x, f.y, 9, f.color);
+
+    const cfg = stageData[stageIndex];
+    const pct = Math.min(1, Math.max(0, camera / (cfg.length - W * 0.65)));
+    rect(ctx, 12, 12, 144, 10, "#281c25");
+    rect(ctx, 14, 14, 140, 6, "#4d3547");
+    rect(ctx, 14, 14, 140 * pct, 6, "#f5c45e");
+  }
+
+  function loop(now) {
+    try {
+      const dt = Math.min(35, now - (lastTime || now));
+      lastTime = now;
+      update(dt);
+      draw();
+    } catch (err) {
+      console.error("Loop error:", err);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // --- CONTROLS ---
+  function bindHold(id, key) {
+    const el = $(id);
+    const down = e => { e.preventDefault(); keys[key] = true; el.classList.add("pressed"); };
+    const up = () => { keys[key] = false; el.classList.remove("pressed"); };
+    el.addEventListener("pointerdown", down);
+    ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, up));
+  }
+  bindHold("left", "left");
+  bindHold("right", "right");
+  $("jump").addEventListener("pointerdown", e => { e.preventDefault(); jump(); });
+
+  window.addEventListener("keydown", e => {
+    if (["ArrowLeft", "ArrowRight", " ", "ArrowUp"].includes(e.key)) e.preventDefault();
+    if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = true;
+    if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = true;
+    if (e.key === " " || e.key === "ArrowUp" || e.key.toLowerCase() === "w") jump();
+  });
+  window.addEventListener("keyup", e => {
+    if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = false;
+    if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = false;
+  });
+  window.addEventListener("blur", () => { keys.left = false; keys.right = false; });
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    $("sound").textContent = soundOn ? "AUDIO ON" : "AUDIO OFF";
+    if (soundOn) {
+      startBgm();
+      sfx(660, 0.08, "triangle");
+    } else {
+      stopBgm();
+    }
+  }
+
+  function bindAction(id, fn) {
+    const el = $(id);
+    if (!el) return;
+    let lastTouch = 0;
+    const run = e => {
+      if (e && e.type === "touchend") {
+        lastTouch = Date.now();
+      } else if (e && e.type === "click" && Date.now() - lastTouch < 400) {
+        return;
+      }
+      if (e && e.cancelable) e.preventDefault();
+      try { fn(e); } catch (err) { console.error(err); }
+    };
+    el.addEventListener("click", run);
+    el.addEventListener("touchend", run, { passive: false });
+  }
+
+  bindAction("bride", () => setTeam("bride"));
+  bindAction("groom", () => setTeam("groom"));
+  bindAction("startGame", startGame);
+  bindAction("skipStart", showInvite);
+  bindAction("skip", showInvite);
+  bindAction("continue", nextStage);
+  bindAction("replay", () => { showOverlay("start"); scene = "title"; setTeam(team); });
+  bindAction("sound", toggleSound);
+
+  bindAction("share", async () => {
+    const text = "The Wedding of Lilly & Vijith\nWednesday, 20 January 2027\nWedding Ceremony: 9:30 AM, C.S.I. Church, Surandai\nSubsequent Function: 12:00 PM, Kamarajar Mahal, Surandai\nChurch Map: https://maps.app.goo.gl/TrTV3J2CyRspz3dc6?g_st=ic\nMahal Map: https://www.google.com/maps/search/?api=1&query=Kamarajar+Mahal+Surandai\nYour presence will make our day even more special!";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Lilly & Vijith — Wedding Invitation", text });
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        $("shareStatus").textContent = "Invitation details & map links copied!";
+      }
+    } catch (e) {}
+  });
+
+  bindAction("calendar", () => {
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//The Road to Forever//EN",
+      "CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT",
+      "UID:lilly-vijith-wedding-20270120",
+      "DTSTAMP:20261229T000000Z",
+      "DTSTART:20270120T093000",
+      "DTEND:20270120T110000",
+      "SUMMARY:Lilly & Vijith — Wedding Ceremony",
+      "LOCATION:C.S.I. Church, Surandai",
+      "DESCRIPTION:Subsequent Function at 12:00 PM at Kamarajar Mahal, Surandai",
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "lilly-vijith-wedding.ics";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  function boot() {
+    try { renderStartPreviews(); } catch (e) {}
+    try { drawVenueQr(); } catch (e) {}
+    scene = "title";
+    showOverlay("start");
+    setTeam("bride");
+    requestAnimationFrame(loop);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
+  setTimeout(() => {
+    if (!lastTime) {
+      try { showOverlay("start"); requestAnimationFrame(loop); } catch (e) {}
+    }
+  }, 150);
+})();
+</script>
+</body>
+</html>
